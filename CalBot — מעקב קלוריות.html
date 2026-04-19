@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#1D9E75"/>
+<title>CalBot — מעקב קלוריות</title>
+<style>
+:root{--green:#1D9E75;--green-light:#E1F5EE;--green-dark:#0F6E56;--bg:#f5f5f3;--card:#fff;--text:#1a1a1a;--text2:#666;--text3:#999;--border:rgba(0,0,0,0.1);--radius:14px;--radius-sm:8px;}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--card:#1e1e1e;--text:#f0f0f0;--text2:#aaa;--text3:#666;--border:rgba(255,255,255,0.1);--green-light:#0a3326;}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;max-width:480px;margin:0 auto;overflow-x:hidden;}
+/* HEADER */
+.header{background:var(--green);padding:14px 20px 12px;color:white;}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.header h1{font-size:19px;font-weight:600;}
+.header-date{font-size:12px;opacity:.8;}
+.pbg{background:rgba(255,255,255,.25);border-radius:6px;height:8px;overflow:hidden;margin-bottom:7px;}
+.pbar{height:100%;border-radius:6px;background:white;transition:width .4s;}
+.pbar.warn{background:#FAC775;}.pbar.over{background:#F09595;}
+.header-nums{display:flex;justify-content:space-between;align-items:baseline;}
+.cal-now{font-size:26px;font-weight:700;}
+.cal-now span{font-size:13px;font-weight:400;opacity:.8;}
+.cal-remain{font-size:13px;opacity:.9;}
+/* NAV TABS */
+.nav-tabs{display:flex;background:var(--card);border-bottom:.5px solid var(--border);}
+.nav-tab{flex:1;padding:11px 4px;text-align:center;font-size:12px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:color .2s;}
+.nav-tab.active{color:var(--green);border-bottom-color:var(--green);font-weight:500;}
+/* SCREENS */
+.screen{display:none;flex-direction:column;flex:1;}
+.screen.active{display:flex;}
+/* STATS */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px 0;}
+.stat-card{background:var(--card);border-radius:var(--radius-sm);padding:10px 14px;border:.5px solid var(--border);}
+.stat-label{font-size:11px;color:var(--text3);margin-bottom:3px;}
+.stat-val{font-size:19px;font-weight:600;color:var(--text);}
+.stat-unit{font-size:11px;color:var(--text2);font-weight:400;}
+/* OIL BAR */
+.oil-bar{margin:10px 16px 0;background:var(--card);border-radius:var(--radius-sm);padding:9px 14px;border:.5px solid var(--border);display:flex;align-items:center;gap:8px;}
+.oil-bar label{font-size:13px;color:var(--text2);flex-shrink:0;}
+.oil-bar input[type=number]{width:55px;padding:4px 6px;border:.5px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px;text-align:center;}
+.oil-bar .oil-cal{font-size:12px;color:#854F0B;font-weight:500;flex:1;}
+.btn-oil{background:var(--green);color:white;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer;}
+/* CHIPS */
+.chips{display:flex;gap:7px;overflow-x:auto;padding:8px 16px 0;scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex-shrink:0;padding:5px 12px;border-radius:14px;font-size:11px;background:var(--card);border:.5px solid var(--border);color:var(--text2);cursor:pointer;white-space:nowrap;}
+.chip:active{background:var(--green-light);}
+/* CHAT */
+.chat-section{flex:1;display:flex;flex-direction:column;padding:10px 16px 0;}
+.messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding-bottom:10px;min-height:220px;max-height:35vh;}
+.msg{display:flex;gap:7px;max-width:92%;}
+.msg.u{align-self:flex-end;flex-direction:row-reverse;}
+.msg.b{align-self:flex-start;}
+.av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:2px;}
+.b .av{background:var(--green-light);}.u .av{background:#C0DD97;}
+.bubble{padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.5;}
+.b .bubble{background:var(--card);color:var(--text);border-bottom-left-radius:3px;border:.5px solid var(--border);}
+.u .bubble{background:var(--green);color:white;border-bottom-right-radius:3px;}
+.calc-tag{font-size:10px;color:var(--text3);background:var(--bg);border-radius:4px;padding:2px 7px;margin-top:3px;font-family:monospace;word-break:break-all;}
+.cancel-btn{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:10px;font-size:11px;background:var(--bg);border:.5px solid var(--border);color:var(--text2);cursor:pointer;}
+.cancel-btn:active{background:#E24B4A;color:white;}
+.typing{display:flex;gap:5px;padding:7px 3px;}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--text3);animation:bop 1s infinite;}
+.typing span:nth-child(2){animation-delay:.15s;}.typing span:nth-child(3){animation-delay:.3s;}
+@keyframes bop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+/* INPUT */
+.input-row{display:flex;gap:9px;padding:10px 16px;background:var(--card);border-top:.5px solid var(--border);position:sticky;bottom:0;}
+.input-row input{flex:1;border:.5px solid var(--border);border-radius:20px;padding:10px 14px;font-size:14px;background:var(--bg);color:var(--text);outline:none;}
+.input-row input:focus{border-color:var(--green);}
+.send-btn{width:42px;height:42px;border-radius:50%;background:var(--green);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.send-btn svg{fill:white;}
+/* LOG */
+.log-section{margin:0 16px 16px;}
+.log-title{font-size:11px;color:var(--text3);font-weight:500;margin-bottom:6px;padding-top:4px;}
+.log-item{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:.5px solid var(--border);font-size:12px;}
+.log-item-name{color:var(--text);}
+.log-item-calc{font-size:10px;color:var(--text3);}
+.log-item-cal{font-weight:600;color:var(--green-dark);white-space:nowrap;margin-right:6px;}
+/* SUMMARY SCREEN */
+.summary-screen{padding:16px;}
+.sum-day-card{background:var(--card);border-radius:var(--radius);border:.5px solid var(--border);padding:14px 16px;margin-bottom:12px;}
+.sum-day-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px;}
+.sum-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:.5px solid var(--border);}
+.sum-row:last-child{border-bottom:none;font-weight:600;}
+.sum-cal{color:var(--green-dark);}
+/* CHART SCREEN */
+.chart-screen{padding:16px;}
+.chart-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px;}
+.chart-sub{font-size:12px;color:var(--text2);margin-bottom:14px;}
+.chart-wrap{background:var(--card);border-radius:var(--radius);border:.5px solid var(--border);padding:16px 12px 12px;overflow-x:auto;}
+.chart-bars{display:flex;align-items:flex-end;gap:4px;height:160px;min-width:100%;}
+.bar-col{display:flex;flex-direction:column;align-items:center;flex:1;min-width:22px;}
+.bar-fill{width:100%;border-radius:3px 3px 0 0;min-height:2px;transition:height .3s;}
+.bar-fill.ok{background:var(--green);}
+.bar-fill.warn{background:#EF9F27;}
+.bar-fill.over{background:#E24B4A;}
+.bar-fill.empty{background:var(--border);}
+.bar-label{font-size:9px;color:var(--text3);margin-top:4px;text-align:center;}
+.bar-val{font-size:9px;color:var(--text2);margin-bottom:2px;}
+.chart-legend{display:flex;gap:14px;margin-top:12px;padding-top:10px;border-top:.5px solid var(--border);}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);}
+.leg-dot{width:8px;height:8px;border-radius:2px;}
+.month-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.month-nav button{padding:5px 12px;border:.5px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);font-size:13px;cursor:pointer;}
+.month-nav span{font-size:14px;font-weight:500;color:var(--text);}
+.month-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;}
+.mstat{background:var(--card);border-radius:var(--radius-sm);padding:10px;border:.5px solid var(--border);text-align:center;}
+.mstat-label{font-size:10px;color:var(--text3);margin-bottom:3px;}
+.mstat-val{font-size:16px;font-weight:600;color:var(--text);}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top"><h1>🥗 CalBot</h1><span class="header-date" id="hdate"></span></div>
+  <div class="pbg"><div class="pbar" id="pb" style="width:0%"></div></div>
+  <div class="header-nums">
+    <div class="cal-now"><span id="hT">0</span> <span>קל'</span></div>
+    <div class="cal-remain" id="hR">נותרו 2500</div>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="showScreen('chat')">💬 בוט</div>
+  <div class="nav-tab" onclick="showScreen('summary')">📋 סיכום יום</div>
+  <div class="nav-tab" onclick="showScreen('chart')">📈 גרף חודשי</div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div class="screen active" id="screen-chat">
+<div class="stats">
+  <div class="stat-card"><div class="stat-label">אוכל</div><div class="stat-val"><span id="sF">0</span> <span class="stat-unit">קל'</span></div></div>
+  <div class="stat-card"><div class="stat-label">שמן</div><div class="stat-val"><span id="sO">0</span> <span class="stat-unit">קל'</span></div></div>
+</div>
+<div class="oil-bar">
+  <label>שמן:</label>
+  <input type="number" id="og" value="10" min="0" max="50"/>
+  <span class="oil-cal" id="ocal">= 88 קל'</span>
+  <button class="btn-oil" onclick="addOil()">+ הוסף</button>
+</div>
+<div class="chips">
+  <span class="chip" onclick="sq('2 שוקיים עוף וסלט')">2 שוקיים + סלט</span>
+  <span class="chip" onclick="sq('150 גרם פרגית')">150 גרם פרגית</span>
+  <span class="chip" onclick="sq('גבינה בולגרית 5% 60 גרם')">בולגרית 5%</span>
+  <span class="chip" onclick="sq('קופסת טונה בשמן ו4 כפות אורז')">טונה + אורז</span>
+  <span class="chip" onclick="sq('משקה חלבון')">משקה חלבון</span>
+  <span class="chip" onclick="sq('130 קלוריות')">X קלוריות</span>
+  <span class="chip" onclick="sq('סיכום יומי')">סיכום</span>
+</div>
+<div class="chat-section">
+  <div class="messages" id="msgs">
+    <div class="msg b"><div class="av">🤖</div>
+      <div><div class="bubble">היי! ספר לי מה אכלת 😊<br><small style="opacity:.6">כתוב "ביטול" אם נתקעת</small></div></div>
+    </div>
+  </div>
+</div>
+<div class="input-row">
+  <input type="text" id="inp" placeholder="מה אכלת?" autocomplete="off" autocorrect="off" autocapitalize="off"/>
+  <button class="send-btn" onclick="hs()"><svg width="17" height="17" viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>
+</div>
+<div class="log-section" id="logSec" style="display:none">
+  <div class="log-title">יומן ארוחות היום</div>
+  <div id="logItems"></div>
+</div>
+</div>
+
+<!-- SUMMARY SCREEN -->
+<div class="screen" id="screen-summary">
+<div class="summary-screen">
+  <div class="sum-day-card" id="sumToday"></div>
+  <div id="sumHistory"></div>
+</div>
+</div>
+
+<!-- CHART SCREEN -->
+<div class="screen" id="screen-chart">
+<div class="chart-screen">
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">&#8250; קודם</button>
+    <span id="chartMonthLabel"></span>
+    <button onclick="changeMonth(1)">הבא &#8249;</button>
+  </div>
+  <div class="month-stats" id="monthStats"></div>
+  <div class="chart-title">קלוריות יומיות</div>
+  <div class="chart-sub">קו אדום = מכסה 2500 קל'</div>
+  <div class="chart-wrap">
+    <div class="chart-bars" id="chartBars"></div>
+  </div>
+  <div class="chart-legend">
+    <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div>בטווח</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#EF9F27"></div>קרוב למכסה</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#E24B4A"></div>חריגה</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--border)"></div>לא נרשם</div>
+  </div>
+</div>
+</div>
+
+<script>
+const DAILY=2500,OPG=8.84;
+let totCal=0,fdCal=0,olCal=0,mealCount=0,logArr=[];
+let state='idle',pendUnk=null,pendQ=[];
+let chartMonth=new Date().getMonth(), chartYear=new Date().getFullYear();
+
+const TODAY=new Date().toISOString().slice(0,10);
+document.getElementById('hdate').textContent=new Date().toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'short'});
+
+// =====================================================
+// localStorage — שמירה וטעינה
+// =====================================================
+function saveDay(){
+  const key='calbot_'+TODAY;
+  localStorage.setItem(key,JSON.stringify({total:totCal,food:fdCal,oil:olCal,meals:mealCount,log:logArr}));
+}
+
+function loadDay(){
+  const key='calbot_'+TODAY;
+  const saved=localStorage.getItem(key);
+  if(!saved)return;
+  const d=JSON.parse(saved);
+  totCal=d.total||0;fdCal=d.food||0;olCal=d.oil||0;mealCount=d.meals||0;logArr=d.log||[];
+  updateDash();
+  if(logArr.length){
+    document.getElementById('logSec').style.display='block';
+    for(const l of logArr){
+      const el=document.createElement('div');el.className='log-item';
+      el.innerHTML=`<div><div class="log-item-name">${l.label}${l.isOil?' 🫒':''}</div><div class="log-item-calc">${l.calc}</div></div><div class="log-item-cal">${Math.round(l.cal)} קל'</div>`;
+      document.getElementById('logItems').appendChild(el);
+    }
+  }
+}
+
+function getAllDays(){
+  const days={};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.startsWith('calbot_')){
+      const date=k.replace('calbot_','');
+      try{days[date]=JSON.parse(localStorage.getItem(k));}catch(e){}
+    }
+  }
+  return days;
+}
+
+// =====================================================
+// ניווט מסכים
+// =====================================================
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  const idx={'chat':0,'summary':1,'chart':2}[name];
+  document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+  if(name==='summary')renderSummary();
+  if(name==='chart')renderChart();
+}
+
+// =====================================================
+// סיכום יום
+// =====================================================
+function renderSummary(){
+  const rem=Math.round(Math.max(0,DAILY-totCal));
+  const pct=Math.min(100,Math.round(totCal/DAILY*100));
+  const over=totCal>DAILY;
+  document.getElementById('sumToday').innerHTML=`
+    <div class="sum-day-title">📅 היום — ${new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})}</div>
+    <div class="sum-row"><span>אוכל</span><span class="sum-cal">${Math.round(fdCal)} קל'</span></div>
+    <div class="sum-row"><span>שמן</span><span class="sum-cal">${Math.round(olCal)} קל'</span></div>
+    <div class="sum-row"><span>ארוחות</span><span>${mealCount}</span></div>
+    <div class="sum-row"><span>סה"כ</span><span class="sum-cal">${Math.round(totCal)} / ${DAILY} קל' (${pct}%)</span></div>
+    <div class="sum-row"><span>${over?'חריגה':'נותר'}</span><span style="color:${over?'#E24B4A':'var(--green-dark)';}">${over?'+'+Math.round(totCal-DAILY):rem} קל'</span></div>`;
+
+  // היסטוריה — 7 ימים אחרונים
+  const all=getAllDays();
+  const past=Object.keys(all).filter(k=>k!==TODAY).sort().reverse().slice(0,7);
+  let html='';
+  if(past.length){
+    html='<div class="log-title" style="margin:12px 0 8px">7 ימים אחרונים</div>';
+    for(const date of past){
+      const day=all[date];
+      const dp=new Date(date);
+      const label=dp.toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'short'});
+      const p=Math.min(100,Math.round(day.total/DAILY*100));
+      const col=day.total>DAILY?'#E24B4A':day.total>DAILY*0.8?'#EF9F27':'var(--green-dark)';
+      html+=`<div class="sum-day-card" style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;color:var(--text)">${label}</span>
+          <span style="font-size:14px;font-weight:600;color:${col}">${Math.round(day.total)} קל'</span>
+        </div>
+        <div style="margin-top:8px;background:var(--bg);border-radius:4px;height:6px;overflow:hidden">
+          <div style="width:${p}%;height:100%;background:${col};border-radius:4px"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">${day.meals} ארוחות · ${Math.round(day.food)} אוכל · ${Math.round(day.oil)} שמן</div>
+      </div>`;
+    }
+  } else {
+    html='<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px">נתונים יופיעו כאן אחרי שתשתמש בבוט כמה ימים</div>';
+  }
+  document.getElementById('sumHistory').innerHTML=html;
+}
+
+// =====================================================
+// גרף חודשי
+// =====================================================
+const MONTH_HE=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+function changeMonth(dir){
+  chartMonth+=dir;
+  if(chartMonth>11){chartMonth=0;chartYear++;}
+  if(chartMonth<0){chartMonth=11;chartYear--;}
+  renderChart();
+}
+
+function renderChart(){
+  document.getElementById('chartMonthLabel').textContent=MONTH_HE[chartMonth]+' '+chartYear;
+  const all=getAllDays();
+  const daysInMonth=new Date(chartYear,chartMonth+1,0).getDate();
+  const vals=[];
+  let total=0,count=0,maxDay=0,minDay=Infinity;
+
+  for(let d=1;d<=daysInMonth;d++){
+    const key=`${chartYear}-${String(chartMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday=key===TODAY;
+    const dayData=all[key];
+    const cal=dayData?Math.round(dayData.total):null;
+    if(cal!==null){total+=cal;count++;if(cal>maxDay)maxDay=cal;if(cal<minDay)minDay=cal;}
+    vals.push({d,cal,isToday});
+  }
+
+  // מיני stats
+  const avg=count>0?Math.round(total/count):0;
+  const overDays=vals.filter(v=>v.cal!==null&&v.cal>DAILY).length;
+  document.getElementById('monthStats').innerHTML=`
+    <div class="mstat"><div class="mstat-label">ממוצע יומי</div><div class="mstat-val">${avg||'—'}</div></div>
+    <div class="mstat"><div class="mstat-label">ימים שנרשמו</div><div class="mstat-val">${count}</div></div>
+    <div class="mstat"><div class="mstat-label">חריגות</div><div class="mstat-val" style="color:${overDays>0?'#E24B4A':'var(--green-dark)'}">${overDays}</div></div>`;
+
+  // גרף עמודות
+  const maxCal=Math.max(DAILY*1.3, maxDay||DAILY, 100);
+  let barsHtml='';
+  for(const{d,cal,isToday} of vals){
+    const heightPct=cal!==null?Math.round(cal/maxCal*100):0;
+    const cls=cal===null?'empty':cal>DAILY?'over':cal>DAILY*0.8?'warn':'ok';
+    const border=isToday?'outline:2px solid var(--green);border-radius:3px;':'';
+    barsHtml+=`<div class="bar-col" style="${border}">
+      <div class="bar-val" style="font-size:8px;color:var(--text3);min-height:12px">${cal!==null&&cal>0?cal:''}</div>
+      <div class="bar-fill ${cls}" style="height:${heightPct}%"></div>
+      <div class="bar-label">${d}</div>
+    </div>`;
+  }
+  // קו מכסה
+  const limitPct=Math.round(DAILY/maxCal*100);
+  document.getElementById('chartBars').innerHTML=barsHtml;
+  // הוסף קו 2500 כ-pseudo element דרך style
+  document.querySelector('.chart-wrap').style.position='relative';
+}
+
+// =====================================================
+// UI helpers
+// =====================================================
+document.getElementById('og').addEventListener('input',function(){
+  document.getElementById('ocal').textContent='= '+Math.round(parseInt(this.value||0)*OPG)+' קל\'';
+});
+
+function addOil(){
+  const g=parseInt(document.getElementById('og').value)||10;
+  const cal=Math.round(g*OPG);
+  olCal+=cal;totCal+=cal;
+  addLog('שמן '+g+'גרם',cal,g+'גרם × 8.84 = '+cal+' קל\'',true);
+  updateDash();saveDay();
+  addMsg('הוספתי '+g+' גרם שמן — '+cal+' קל\' ✅',false,g+'גרם × 8.84 = '+cal+' קל\'');
+}
+
+function updateDash(){
+  const pct=Math.min(100,Math.round(totCal/DAILY*100));
+  const b=document.getElementById('pb');
+  b.style.width=pct+'%';
+  b.className='pbar'+(totCal>=DAILY?' over':pct>=80?' warn':'');
+  document.getElementById('hT').textContent=Math.round(totCal);
+  const rem=DAILY-totCal;
+  document.getElementById('hR').textContent=rem<0?'חרגת ב-'+Math.round(-rem)+' קל\'':'נותרו '+Math.round(rem)+' קל\'';
+  document.getElementById('sF').textContent=Math.round(fdCal);
+  document.getElementById('sO').textContent=Math.round(olCal);
+}
+
+function addLog(label,cal,calc,isOil){
+  logArr.push({label,cal,calc,isOil});
+  document.getElementById('logSec').style.display='block';
+  const d=document.createElement('div');d.className='log-item';
+  d.innerHTML=`<div><div class="log-item-name">${label}${isOil?' 🫒':''}</div><div class="log-item-calc">${calc}</div></div><div class="log-item-cal">${Math.round(cal)} קל'</div>`;
+  document.getElementById('logItems').appendChild(d);
+}
+
+function addMsg(html,isUser,calc,withCancel){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div');d.className='msg '+(isUser?'u':'b');
+  const cc=withCancel?`<div class="cancel-btn" onclick="cancelState()">ביטול ✕</div>`:'';
+  d.innerHTML=`<div class="av">${isUser?'👤':'🤖'}</div><div><div class="bubble">${html}</div>${calc?`<div class="calc-tag">${calc}</div>`:''}${cc}</div>`;
+  m.appendChild(d);m.scrollTop=m.scrollHeight;
+}
+
+function cancelState(){state='idle';pendUnk=null;pendQ=[];addMsg('בוטל ✅ מה אכלת?',false);}
+
+function showT(){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div');d.className='msg b';d.id='typ';
+  d.innerHTML='<div class="av">🤖</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  m.appendChild(d);m.scrollTop=m.scrollHeight;
+}
+function rmT(){const e=document.getElementById('typ');if(e)e.remove();}
+
+// =====================================================
+// NOT_FOOD, CHEESES, FOODS, UNIT_LIST, NUM_WORDS, NOISE
+// =====================================================
+const NOT_FOOD=new Set(['גרם','גר','ק"ג','קילו','כף','כפות','כפית','כפיות','כוס','כוסות','מ"ל','מל','אחוז','אחוזים','שומן','קלוריות','קלוריה','קל','אכלתי','שתיתי','טעמתי','אכל','שתה','היי','שלום','הי','אהלן','בוקר','ערב','צהריים','לילה','טוב','עם','של','גם','רק','קצת','הרבה','מעט','בערך','ממש','לבן','מלא','ירוק','אדום','צהוב','גדול','קטן','בינוני','מבושל','מבושלת','היום','עכשיו','הרגע','קודם','ו','או','כי','אבל','אז','אם','כש','לפני','אחרי','בזמן','ביטול','בטל']);
+
+const CHEESES=[
+  {names:['גבינה צפתית פיראוס','צפתית פיראוס','גבינת פיראוס','פיראוס צפתית'],fat:5,cal:135,dq:60,label:'צפתית פיראוס 5%'},
+  {names:['גבינה צפתית מושבה','צפתית מושבה','מושבה צפתית'],fat:5,cal:130,dq:60,label:'צפתית מושבה 5%'},
+  {names:['גבינה צפתית 5','צפתית 5'],fat:5,cal:130,dq:60,label:'צפתית 5%'},
+  {names:['גבינה צפתית','צפתית'],fat:5,cal:130,dq:60,label:'צפתית'},
+  {names:['גבינה בולגרית 5','בולגרית 5'],fat:5,cal:93,dq:60,label:'בולגרית 5%'},
+  {names:['גבינה בולגרית','בולגרית'],fat:5,cal:93,dq:60,label:'בולגרית'},
+  {names:['גבינה צהובה 9','צהובה 9'],fat:9,cal:200,dq:30,label:'גבינה צהובה 9%'},
+  {names:['גבינה צהובה 15','צהובה 15'],fat:15,cal:255,dq:30,label:'גבינה צהובה 15%'},
+  {names:['גבינה צהובה 28','צהובה 28'],fat:28,cal:350,dq:25,label:'גבינה צהובה 28%'},
+  {names:['גבינה צהובה','גבינה קשה'],fat:null,cal:null,dq:25,label:'גבינה צהובה'},
+  {names:['גבינה לבנה 5','גבינה לבנה'],fat:5,cal:100,dq:50,label:'גבינה לבנה 5%'},
+  {names:["קוטג' 3","קוטג'","קוטג"],fat:3,cal:72,dq:150,label:"קוטג' 3%"},
+  {names:['גבינת פטה','פטה'],fat:12,cal:190,dq:40,label:'פטה'},
+  {names:['ריקוטה'],fat:10,cal:150,dq:100,label:'ריקוטה'},
+  {names:['מוצרלה'],fat:17,cal:280,dq:50,label:'מוצרלה'},
+  {names:['לאבנה'],fat:10,cal:180,dq:50,label:'לאבנה'},
+  {names:['קרם גבינה'],fat:23,cal:310,dq:30,label:'קרם גבינה'},
+  {names:['גבינה'],fat:null,cal:null,dq:30,label:'גבינה'},
+];
+
+const FOODS=[
+  {n:['קופסאת טונה בשמן','קופסת טונה בשמן'],cal:200,unit:true,uname:'קופסה',note:'~160גרם בשמן'},
+  {n:['קופסאת טונה במים','קופסת טונה במים'],cal:120,unit:true,uname:'קופסה',note:'~160גרם במים'},
+  {n:['קופסאת טונה','קופסת טונה','קופסה של טונה','קופסה טונה'],cal:160,unit:true,uname:'קופסה',note:'ממוצע'},
+  {n:['שוקיים עוף','שוקי עוף','שוקיות עוף','שוקיים','שוקית עוף','שוקית'],cal:130,unit:true,uname:'שוקית',note:'ללא עור'},
+  {n:['כרעיים עוף','כרעי עוף','כרעיים','כרע עוף','כרע'],cal:190,unit:true,uname:'כרע',note:'ללא עור'},
+  {n:['פרגית','פרגיות'],cal:170,unit:false,dq:150,note:'ללא עור'},
+  {n:['חזה עוף','פילה עוף'],cal:165,unit:false,dq:100,note:'ללא עור'},
+  {n:['עוף'],cal:165,unit:false,dq:100,note:'ללא עור'},
+  {n:['ביצה','ביצים'],cal:70,unit:true,uname:'ביצה'},
+  {n:['פרוסת לחם','פרוסות לחם','פרוסה','פרוסות'],cal:80,unit:true,uname:'פרוסה'},
+  {n:['לחמנייה','לחמניות'],cal:140,unit:true,uname:'לחמנייה'},
+  {n:['לחם'],cal:265,unit:false,dq:30},
+  {n:['טונה','פילה טונה'],cal:116,unit:false,dq:80},
+  {n:['סלמון'],cal:208,unit:false,dq:100},
+  {n:['דג','פילה דג'],cal:130,unit:false,dq:100},
+  {n:['בשר טחון','קציצה','קציצות'],cal:250,unit:false,dq:100},
+  {n:['סטייק','אנטריקוט'],cal:271,unit:false,dq:150},
+  {n:['בשר'],cal:250,unit:false,dq:100},
+  {n:['אורז לבן','אורז מלא','אורז'],cal:130,unit:false,dq:150},
+  {n:['פסטה'],cal:131,unit:false,dq:200},
+  {n:['קינואה'],cal:120,unit:false,dq:100},
+  {n:['שיבולת שועל','אוטמיל'],cal:389,unit:false,dq:50},
+  {n:['יוגורט'],cal:100,unit:false,dq:150},
+  {n:['כוס חלב'],cal:149,unit:true,uname:'כוס'},
+  {n:['חלב'],cal:61,unit:false,dq:240},
+  {n:['שמן זית','שמן'],cal:884,unit:false,dq:10},
+  {n:['חמאה'],cal:717,unit:false,dq:10},
+  {n:['ריבה','דבש'],cal:300,unit:false,dq:20},
+  {n:['חומוס'],cal:166,unit:false,dq:100},
+  {n:['עדשים'],cal:116,unit:false,dq:100},
+  {n:['שעועית'],cal:127,unit:false,dq:100},
+  {n:['שקדים'],cal:579,unit:false,dq:30},
+  {n:['אגוזים'],cal:654,unit:false,dq:30},
+  {n:['בוטנים'],cal:567,unit:false,dq:30},
+  {n:['פלפל אדום'],cal:31,unit:true,uname:'פלפל',unitW:150,note:'~150גרם'},
+  {n:['פלפל ירוק'],cal:20,unit:true,uname:'פלפל',unitW:120,note:'~120גרם'},
+  {n:['פלפל צהוב'],cal:27,unit:true,uname:'פלפל',unitW:140,note:'~140גרם'},
+  {n:['פלפל'],cal:28,unit:true,uname:'פלפל',unitW:130,note:'~130גרם'},
+  {n:['עגבנייה שרי','עגבניות שרי'],cal:18,unit:false,dq:100},
+  {n:['עגבנייה','עגבניות'],cal:22,unit:true,uname:'עגבנייה',unitW:130},
+  {n:['מלפפון גדול'],cal:24,unit:true,uname:'מלפפון',unitW:150},
+  {n:['מלפפון'],cal:16,unit:true,uname:'מלפפון',unitW:100},
+  {n:['גזר'],cal:10,unit:true,uname:'גזר',unitW:80},
+  {n:['בצל גדול'],cal:44,unit:true,uname:'בצל',unitW:200},
+  {n:['בצל'],cal:28,unit:true,uname:'בצל',unitW:130},
+  {n:['אבוקדו'],cal:160,unit:true,uname:'אבוקדו',unitW:150},
+  {n:['ברוקולי'],cal:34,unit:false,dq:100},
+  {n:['כרובית'],cal:25,unit:false,dq:100},
+  {n:['תרד'],cal:23,unit:false,dq:100},
+  {n:['אפונה'],cal:81,unit:false,dq:80},
+  {n:['תירס'],cal:86,unit:false,dq:100},
+  {n:['פטריות'],cal:22,unit:false,dq:80},
+  {n:['סלט ירקות','סלט'],cal:25,unit:false,dq:150},
+  {n:['תפוח אדמה גדול'],cal:161,unit:true,uname:'תפוח אדמה',unitW:210},
+  {n:['תפוח אדמה','תפוחי אדמה'],cal:77,unit:false,dq:150},
+  {n:['בטטה'],cal:86,unit:false,dq:150},
+  {n:['תפוח ירוק','תפוח אדום','תפוח'],cal:52,unit:true,uname:'תפוח',unitW:150},
+  {n:['בננה','בננות'],cal:89,unit:true,uname:'בננה',unitW:120},
+  {n:['תפוז','תפוזים'],cal:47,unit:true,uname:'תפוז',unitW:130},
+  {n:['אשכולית'],cal:42,unit:true,uname:'אשכולית',unitW:200},
+  {n:['מנגו'],cal:60,unit:true,uname:'מנגו',unitW:200},
+  {n:['ענבים'],cal:69,unit:false,dq:100},
+  {n:['תות שדה','תותים'],cal:32,unit:false,dq:100},
+  {n:['אבטיח'],cal:30,unit:false,dq:200},
+  {n:['קיווי'],cal:61,unit:true,uname:'קיווי',unitW:75},
+  {n:['שקשוקה'],cal:150,unit:false,dq:200},
+  {n:['שוקולד'],cal:546,unit:false,dq:40},
+  {n:['גלידה'],cal:207,unit:false,dq:100},
+  {n:['פיצה'],cal:266,unit:false,dq:150},
+  {n:['משקה חלבון','שייק חלבון','פרוטאין'],cal:130,unit:true,uname:'שייק',note:'130 קל׳'},
+  {n:['קפה עם חלב'],cal:30,unit:true,uname:'כוס'},
+  {n:['קפה'],cal:5,unit:true,uname:'כוס'},
+  {n:['תה'],cal:2,unit:true,uname:'כוס'},
+];
+
+const UNIT_LIST=[{w:['כפות','כף'],m:15,name:'כף'},{w:['כפיות','כפית'],m:5,name:'כפית'},{w:['כוסות','כוס'],m:240,name:'כוס'},{w:['ק"ג','קילו'],m:1000,name:'ק"ג'},{w:['גרם',"גר'"],m:1,name:'גרם'},{w:['מ"ל','מל'],m:1,name:'מ"ל'}];
+const NUM_WORDS={'אחד':1,'אחת':1,'שניים':2,'שתיים':2,'שני':2,'שתי':2,'שתיי':2,'שלושה':3,'שלוש':3,'ארבעה':4,'ארבע':4,'חמישה':5,'חמש':5,'שישה':6,'שש':6,'שבעה':7,'שבע':7,'שמונה':8,'תשעה':9,'תשע':9,'עשרה':10,'עשר':10};
+const NOISE=['היי','שלום','הי','אהלן','בוקר טוב','ערב טוב','צהריים טובים','לילה טוב','אכלתי','שתיתי','טעמתי','עכשיו','הרגע','זה עתה','לפני רגע','קודם','בבוקר','בצהריים','בערב','בלילה','היום','קצת','הרבה','מעט','בערך','כבר','רק','ממש','יחסית','בדיוק','בסביבות','שלם','שלמה','שלמים','שומן'];
+const GREET=/^[\s!.,]*((היי|שלום|הי|אהלן|בוקר טוב|ערב טוב|צהריים טובים|לילה טוב)[\s!.,]*)+$/i;
+
+function stripNoise(txt){let t=txt;for(const w of [...NOISE].sort((a,b)=>b.length-a.length)){try{t=t.replace(new RegExp('(^|[\\s,])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=[\\s,.]|$)','gi'),' ');}catch(e){}}return t.replace(/\s+/g,' ').trim();}
+function extractFat(txt){const ps=[/(\d+(?:\.\d+)?)\s*%\s*שומן/,/(\d+(?:\.\d+)?)\s*אחוזי?\s*שומן/,/(\d+(?:\.\d+)?)\s*אחוז\s*שומן/,/(\d+(?:\.\d+)?)\s*%/,/(\d+(?:\.\d+)?)\s*אחוז/];for(const re of ps){const m=txt.match(re);if(m){const v=parseFloat(m[1]);if(v>0&&v<=60)return v;}}return null;}
+function yellowCal(f){if(f<=9)return 200;if(f<=15)return Math.round(200+(f-9)*55/6);if(f<=22)return Math.round(255+(f-15)*65/7);return Math.round(320+(f-22)*60/10);}
+function findCheese(txt){const t=txt.toLowerCase();for(const c of [...CHEESES].sort((a,b)=>b.names[0].length-a.names[0].length)){for(const nm of c.names){if(t.includes(nm.toLowerCase()))return{cheese:c,match:nm};}}return null;}
+function extractQty(txt,pos){const ws=Math.max(0,pos-35);const before=txt.slice(ws,pos);const after=txt.slice(pos,pos+25);let num=null;for(const m of [...before.matchAll(/(\d+(?:\.\d+)?)/g)])num=parseFloat(m[1]);for(const[w,v] of Object.entries(NUM_WORDS).sort((a,b)=>b[0].length-a[0].length)){if(before.toLowerCase().includes(w)){num=v;break;}}const zone=before.slice(-20)+after;let unit=null;for(const u of UNIT_LIST){for(const w of u.w){if(zone.toLowerCase().includes(w)){unit=u;break;}}if(unit)break;}return{num,unit};}
+function parseCheeses(txt){const items=[],needFat=[];let work=txt;for(let i=0;i<10;i++){const found=findCheese(work);if(!found)break;const{cheese,match}=found;const idx=work.toLowerCase().indexOf(match.toLowerCase());const fEnd=idx+match.length;const win=work.slice(Math.max(0,idx-15),fEnd+40);const fat=extractFat(win);let cPer100,fatLabel;if(cheese.cal!==null){cPer100=cheese.cal;fatLabel=cheese.label;}else if(fat!==null){cPer100=yellowCal(fat);fatLabel='גבינה צהובה '+fat+'%';}else{needFat.push({name:match,cheese});work=(work.slice(0,Math.max(0,idx-15))+' '+work.slice(fEnd+40)).replace(/\s+/g,' ').trim();continue;}let clean=work.replace(/(\d+(?:\.\d+)?)\s*%\s*/g,' ').replace(/(\d+(?:\.\d+)?)\s*אחוזי?\s*/g,' ');const{num,unit}=extractQty(clean,idx);const g=num&&unit?Math.round(num*unit.m):num?parseInt(num):cheese.dq;const cal=Math.round(cPer100/100*g);const ul=unit?`${num} ${unit.name}`:`${g} גרם`;const calc=`${g}גרם × ${cPer100} קל'/100גרם (${fatLabel}) = ${cal} קל'`;items.push({name:fatLabel,label:`${fatLabel} ${ul}`,cal,calc});work=(work.slice(0,Math.max(0,idx-35))+' '+work.slice(fEnd+40)).replace(/\s+/g,' ').trim();}return{items,needFat};}
+function parseRegular(txt){let work=txt;for(const c of CHEESES)for(const nm of c.names)work=work.replace(new RegExp(nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),' ');work=work.replace(/(\d+(?:\.\d+)?)\s*%/g,' ').replace(/(\d+(?:\.\d+)?)\s*אחוזי?/g,' ').replace(/\s+/g,' ').trim();const results=[];const sf=[...FOODS].sort((a,b)=>b.n[0].length-a.n[0].length);for(let s=0;s<30;s++){if(work.trim().length<=1)break;let bPos=work.length+1,bFood=null,bName='';for(const f of sf){for(const nm of f.n){const i=work.toLowerCase().indexOf(nm.toLowerCase());if(i>=0&&i<bPos){bPos=i;bFood=f;bName=nm;}}}if(!bFood)break;const fEnd=bPos+bName.length;const{num,unit}=extractQty(work,bPos);let item;if(bFood.unit){const q=num||1;const cal=Math.round(bFood.cal*q);const note=bFood.note?` (${bFood.note})`:'';item={name:bName,label:bName+(q>1?` ×${q}`:''),cal,calc:`${q} × ${bFood.cal} קל'/${bFood.uname}${note} = ${cal} קל'`};}else{const g=num&&unit?Math.round(num*unit.m):num?parseInt(num):bFood.dq;const cal=Math.round(bFood.cal/100*g);const est=num===null?' (משוערת)':'';const ul=unit?`${num} ${unit.name}`:`${g} גרם${est}`;const note=bFood.note?` (${bFood.note})`:'';item={name:bName,label:`${bName} ${ul}`,cal,calc:`${g} גרם × ${bFood.cal} קל'/100גרם${note} = ${cal} קל'`};}results.push(item);work=(work.slice(0,Math.max(0,bPos-30))+' '+work.slice(fEnd)).replace(/\s+/g,' ').trim();}return results;}
+function findUnknownFood(raw){const stripped=stripNoise(raw);let clean=stripped.replace(/(\d+(?:\.\d+)?)\s*%\s*/g,' ').replace(/(\d+(?:\.\d+)?)\s*אחוזי?/g,' ').replace(/\d+(?:\.\d+)?/g,' ');for(const u of UNIT_LIST)for(const w of u.w)clean=clean.replace(new RegExp('\\b'+w+'\\b','gi'),' ');for(const w of Object.keys(NUM_WORDS))clean=clean.replace(new RegExp('\\b'+w+'\\b','g'),' ');for(const c of CHEESES)for(const nm of c.names)clean=clean.replace(new RegExp(nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),' ');for(const f of FOODS)for(const nm of f.n)clean=clean.replace(new RegExp(nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),' ');const words=clean.split(/\s+/).filter(w=>w.length>=2&&!NOT_FOOD.has(w)&&!/^\d+$/.test(w));return words.length>0?words[0]:null;}
+
+function processReply(raw){
+  const low=raw.trim().toLowerCase();
+  if(/^(ביטול|בטל|cancel|עצור)$/.test(low)){cancelState();return;}
+
+  if(state==='await_fat'){
+    const fat=parseFloat(raw.replace('%','').trim());
+    if(isNaN(fat)||fat<=0||fat>60){addMsg('לא הבנתי. כמה אחוז שומן? (למשל: 9)',false,null,true);return;}
+    const cPer100=yellowCal(fat);const g=pendUnk.dq||30;const cal=Math.round(cPer100/100*g);
+    const calc=`${g}גרם × ${cPer100} קל'/100גרם (${fat}% שומן) = ${cal} קל'`;
+    fdCal+=cal;totCal+=cal;mealCount++;addLog(`גבינה ${fat}% ${g}גרם`,cal,calc);updateDash();saveDay();
+    addMsg(`גבינה ${fat}%: ${cal} קל' ✅`,false,calc);state='idle';pendUnk=null;if(pendQ.length)nextUnk();return;
+  }
+  if(state==='await_cal'){
+    const c=parseFloat(raw);
+    if(isNaN(c)){addMsg(`כמה קלוריות ב-100 גרם של "${pendUnk.name}"?`,false,null,true);return;}
+    FOODS.unshift({n:[pendUnk.name],cal:c,unit:false,dq:100});state='await_q';
+    addMsg(`שמרתי ✅ כמה גרם אכלת מ"${pendUnk.name}"?`,false,null,true);return;
+  }
+  if(state==='await_q'){
+    const q=parseFloat(raw)||100;const f=FOODS.find(f=>f.n.includes(pendUnk.name));
+    if(f){const cal=Math.round(f.cal/100*q);const calc=`${q} גרם × ${f.cal} קל'/100גרם = ${cal} קל'`;fdCal+=cal;totCal+=cal;mealCount++;addLog(`${pendUnk.name} ${q}גרם`,cal,calc);updateDash();saveDay();addMsg(`${pendUnk.name}: ${cal} קל' ✅`,false,calc);}
+    state='idle';pendUnk=null;if(pendQ.length)nextUnk();return;
+  }
+
+  if(GREET.test(raw)){addMsg('היי! מה אכלת? 😊',false);return;}
+
+  const directCal=/(?:אכלתי\s+|שתיתי\s+)?(\d+)\s*(?:קלוריות|קלוריה|קל'|קל\b)/i.exec(raw);
+  if(directCal&&!findCheese(raw)&&!FOODS.some(f=>f.n.some(n=>raw.toLowerCase().includes(n.toLowerCase())))){
+    const cal=parseInt(directCal[1]);
+    if(cal>0&&cal<5000){fdCal+=cal;totCal+=cal;mealCount++;addLog('הזנה ידנית — '+cal+' קל\'',cal,'הוזן ישירות');updateDash();saveDay();addMsg(`נרשם: <b>${cal} קל'</b> ✅`,false,'הוזן ישירות');return;}
+  }
+
+  if(/כמה.*אכל|סיכום|סה"כ|כמה קלוריות/.test(low)&&!findCheese(low)&&!FOODS.some(f=>f.n.some(n=>low.includes(n.toLowerCase())))){
+    showScreen('summary');return;
+  }
+
+  if(/הוסף שמן|שכחתי שמן/.test(low)){addOil();return;}
+
+  const stripped=stripNoise(raw);
+  const{items:chItems,needFat}=parseCheeses(stripped);
+  const regItems=parseRegular(stripped);
+  const allItems=[...chItems,...regItems];
+
+  if(!allItems.length&&!needFat.length){
+    const unknown=findUnknownFood(raw);
+    if(unknown){pendUnk={name:unknown};pendQ=[];state='await_cal';addMsg(`לא מכיר "${unknown}" 🤔<br>כמה קלוריות ב-100 גרם?`,false,null,true);}
+    else{addMsg('לא זיהיתי מזון. נסה: "2 שוקיים עוף" או "150 גרם פרגית"',false);}
+    return;
+  }
+
+  let html='',sum=0;
+  for(const k of allItems){fdCal+=k.cal;totCal+=k.cal;mealCount++;sum+=k.cal;addLog(k.label,k.cal,k.calc);html+=`${k.label}: <b>${k.cal} קל'</b><br><span style="font-size:11px;opacity:.7">${k.calc}</span><br>`;}
+  if(allItems.length>1)html+=`<br><b>סה"כ: ${Math.round(sum)} קל'</b>`;
+  updateDash();saveDay();addMsg(html,false);
+
+  if(needFat.length){
+    pendQ=needFat.slice(1).map(nf=>({type:'fat',name:nf.match,dq:nf.cheese.dq}));
+    pendUnk={type:'fat',name:needFat[0].name,dq:needFat[0].cheese.dq};state='await_fat';
+    setTimeout(()=>addMsg(`גבינה "${needFat[0].name}" — כמה אחוז שומן?`,false,null,true),allItems.length?300:0);
+  }
+}
+
+function nextUnk(){pendUnk=pendQ.shift();if(!pendUnk)return;if(pendUnk.type==='fat'){state='await_fat';addMsg(`גבינה "${pendUnk.name}" — כמה אחוז שומן?`,false,null,true);}else{state='await_cal';addMsg(`לא מכיר "${pendUnk.name}" — כמה קלוריות ב-100 גרם?`,false,null,true);}}
+
+function botReply(t){showT();setTimeout(()=>{rmT();processReply(t);},450);}
+function hs(){const i=document.getElementById('inp');const t=i.value.trim();if(!t)return;addMsg(t,true);i.value='';botReply(t);}
+function sq(t){addMsg(t,true);botReply(t);}
+document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter')hs();});
+
+// טעינת נתונים שמורים
+loadDay();
+</script>
+</body>
+</html>
